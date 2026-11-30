@@ -21,18 +21,22 @@
   }
   .stats {
     display: inline-block;
-    background-color: rgba(0, 0, 0, 0.65);
-    padding: 6px 16px;
-    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0.7);
+    padding: 8px 18px;
+    border-radius: 8px;
     font-size: 16px;
     font-weight: bold;
     margin-bottom: 15px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
   }
   .btn-container {
     margin-bottom: 20px;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
   }
   button {
-    padding: 10px 22px;
+    padding: 10px 20px;
     font-size: 15px;
     font-weight: bold;
     background-color: #ff9800;
@@ -45,6 +49,9 @@
   button:disabled {
     opacity: 0.85;
     cursor: default;
+  }
+  #muteBtn {
+    background-color: #333;
   }
   .grid {
     display: grid;
@@ -82,9 +89,14 @@
 <body>
 
   <h1>Whack-a-Calin!</h1>
-  <div class="stats">Score: <span id="score">0</span> | Time: <span id="time">30s</span></div>
+  <div class="stats">
+    Score: <span id="score">0</span> | 
+    High Score: <span id="highScore">0</span> | 
+    Time: <span id="time">67s</span>
+  </div>
   <div class="btn-container">
     <button id="startBtn" onclick="startGame()">Start Game</button>
+    <button id="muteBtn" onclick="toggleMute()">🔊 Music: ON</button>
   </div>
 
   <div class="grid">
@@ -103,13 +115,40 @@
   const holes = document.querySelectorAll('.hole');
   const moles = document.querySelectorAll('.mole');
   const scoreBoard = document.getElementById('score');
+  const highScoreBoard = document.getElementById('highScore');
   const timeBoard = document.getElementById('time');
   const startBtn = document.getElementById('startBtn');
-  
+  const muteBtn = document.getElementById('muteBtn');
+
+  // --- SOUND & MUSIC SETUP ---
+  const hitSounds = ['hit1.mp3', 'hit2.mp3'];
+  const bgMusic = new Audio('music.mp3');
+  bgMusic.loop = true;
+  bgMusic.volume = 0.4; // 40% volume so your whack sound effects stand out clearly!
+
+  let isMuted = false;
+
+  function toggleMute() {
+    isMuted = !isMuted;
+    bgMusic.muted = isMuted;
+    muteBtn.textContent = isMuted ? '🔇 Music: OFF' : '🔊 Music: ON';
+  }
+
+  function playHitSound() {
+    if (hitSounds.length === 0) return;
+    const randomFile = hitSounds[Math.floor(Math.random() * hitSounds.length)];
+    const sound = new Audio(randomFile);
+    sound.play().catch(() => {});
+  }
+  // ---------------------------
+
   let lastHole;
   let timeUp = false;
   let score = 0;
+  let highScore = localStorage.getItem('calinHighScore') || 0;
   let countdown;
+
+  highScoreBoard.textContent = highScore;
 
   function randomTime(min, max) {
     return Math.round(Math.random() * (max - min) + min);
@@ -136,11 +175,15 @@
   function startGame() {
     score = 0;
     timeUp = false;
-    let timeLeft = 30;
+    let timeLeft = 67;
     scoreBoard.textContent = 0;
     timeBoard.textContent = timeLeft + 's';
     startBtn.disabled = true;
     startBtn.textContent = 'Playing...';
+
+    bgMusic.currentTime = 0;
+    bgMusic.play().catch(() => {});
+
     peep();
 
     clearInterval(countdown);
@@ -152,6 +195,7 @@
         timeUp = true;
         startBtn.disabled = false;
         startBtn.textContent = 'Play Again';
+        bgMusic.pause();
       }
     }, 1000);
   }
@@ -159,9 +203,17 @@
   function whack(e) {
     if (!e.isTrusted) return;
     if (!this.parentElement.classList.contains('up')) return;
+    
     score++;
+    playHitSound();
     this.parentElement.classList.remove('up');
     scoreBoard.textContent = score;
+
+    if (score > highScore) {
+      highScore = score;
+      highScoreBoard.textContent = highScore;
+      localStorage.setItem('calinHighScore', highScore);
+    }
   }
 
   moles.forEach(mole => mole.addEventListener('pointerdown', whack));
